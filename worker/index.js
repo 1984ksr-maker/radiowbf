@@ -4,6 +4,7 @@
 // Everything else is served straight from the finished website (dist).
 import site from '../src/data/site.json';
 import { calendarWeek } from './calendar.js';
+import { journal, getDoc } from './journal.js';
 
 // Same order and codes (ch1, ch2, ...) as the website uses.
 const channels = site.channels
@@ -262,12 +263,84 @@ async function soundcloud(request, ctx) {
   return out;
 }
 
+// The Journal: texts written in Google Docs (see worker/journal.js).
+const jEsc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function journalCard(d, first) {
+  const m = d.doc.meta;
+  const href = `/journal/${d.slug}`;
+  const pic = d.doc.cover
+    ? `<img src="${d.doc.cover}" alt="" loading="${first ? 'eager' : 'lazy'}">`
+    : `<span class="jmark">${jEsc(d.title)}</span>`;
+  const by = [m.by || m.author, m.date].filter(Boolean).map(jEsc).join(' · ');
+  return `<article class="jcard${first ? ' jfirst' : ''}"><a class="jimg" href="${href}" tabindex="-1" aria-hidden="true">${pic}</a><div>`
+    + (m.kind ? `<p class="jkind">${jEsc(m.kind)}</p>` : '')
+    + `<h2><a href="${href}">${jEsc(d.title)}</a></h2>`
+    + (by ? `<p class="jkind">${by}</p>` : '')
+    + `<p class="jsum">${jEsc(d.doc.summary)}</p>`
+    + `<p class="jread"><a href="${href}">${jEsc(site.labels.journalRead || 'Read')} →</a></p></div></article>`;
+}
+
+async function journalPage(request, env, ctx, url) {
+  const folder = String(site.journalFolder || '').trim();
+  const path = url.pathname.replace(/\/+$/, '');
+  const asset = (p) => env.ASSETS.fetch(new Request(new URL(p, url), request));
+
+  // Pictures inside a text.
+  const img = path.match(/^\/journal\/img\/([\w-]+)\/(\d+)$/);
+  if (img) {
+    const doc = folder && (await getDoc(img[1]));
+    const pic = doc?.images?.[+img[2]];
+    if (!pic) return new Response('Not found', { status: 404 });
+    const bytes = Uint8Array.from(atob(pic.data), (c) => c.charCodeAt(0));
+    return new Response(bytes, { headers: { 'content-type': pic.type, 'cache-control': 'public, max-age=86400' } });
+  }
+
+  const all = folder ? await journal(folder) : [];
+
+  // The list of texts.
+  if (path === '/journal') {
+    const page = await asset('/journal/');
+    if (!all.length) return page;
+    return new HTMLRewriter()
+      .on('[data-journal-list]', { element(el) { el.setInnerContent(all.map((d, i) => journalCard(d, i === 0)).join(''), { html: true }); } })
+      .transform(page);
+  }
+
+  // One text.
+  const slug = decodeURIComponent(path.slice('/journal/'.length));
+  const d = all.find((x) => x.slug === slug || x.id === slug);
+  if (!d) {
+    const nf = await asset('/journal/__missing__');
+    return new Response(nf.body, { status: 404, headers: nf.headers });
+  }
+  const m = d.doc.meta;
+  const fullTitle = `${d.title} · ${site.name}`;
+  const desc = d.doc.summary || '';
+  const byLabel = site.labels.journalBy || 'By';
+  const meta = [m.by || m.author ? `${byLabel} ${m.by || m.author}` : '', m.date, m.show || m.event].filter(Boolean).map(jEsc).join(' · ');
+  const page = await asset('/journal/read/');
+  const res = new HTMLRewriter()
+    .on('title', { element(el) { el.setInnerContent(fullTitle); } })
+    .on('meta[name="description"], meta[property="og:description"]', { element(el) { el.setAttribute('content', desc); } })
+    .on('meta[property="og:title"]', { element(el) { el.setAttribute('content', fullTitle); } })
+    .on('meta[property="og:image"]', { element(el) { if (d.doc.cover) el.setAttribute('content', new URL(d.doc.cover, url).toString()); } })
+    .on('link[rel="canonical"]', { element(el) { el.setAttribute('href', new URL(`/journal/${d.slug}`, url).toString()); } })
+    .on('[data-j-kind]', { element(el) { el.setInnerContent(m.kind || ''); } })
+    .on('[data-j-title]', { element(el) { el.setInnerContent(d.title); } })
+    .on('[data-j-meta]', { element(el) { el.setInnerContent(meta, { html: true }); } })
+    .on('[data-j-body]', { element(el) { el.setInnerContent(d.doc.html, { html: true }); } })
+    .transform(await page);
+  return new Response(res.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/onair') return onAir(request, ctx);
     if (url.pathname === '/api/calendar') return calendar(request, ctx);
     if (url.pathname === '/api/soundcloud') return soundcloud(request, ctx);
+    if (url.pathname === '/journal' || url.pathname.startsWith('/journal/')) return journalPage(request, env, ctx, url);
     if (url.pathname === '/api/chat' || url.pathname === '/api/chat/') return chat(request, ctx);
     return env.ASSETS.fetch(request);
   },
