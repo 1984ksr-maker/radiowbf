@@ -1,0 +1,39 @@
+---
+// The page for one Journal text. The small helper on Cloudflare (worker/journal.js)
+// fills in title, details and text from the Google Doc every time the page is opened.
+import Base from '../../layouts/Base.astro';
+import { t } from '../../lib/t';
+const tt = t as any;
+---
+<Base title={tt.journalTitle || 'Journal'}>
+  <article class="jtext" data-journal-text>
+    <p class="jback"><a href="/journal">← {tt.journalBack || 'All texts'}</a></p>
+    <p class="jkind" data-j-kind></p>
+    <h1 data-j-title>{tt.journalTitle || 'Journal'}</h1>
+    <p class="jmeta" data-j-meta data-by={tt.journalBy || 'By'}></p>
+    <div class="jcover" data-j-cover></div>
+    <div class="prose jbody" data-j-body><p class="muted">{tt.journalEmpty}</p></div>
+    <p class="jback jend"><a href="/journal">← {tt.journalBack || 'All texts'}</a></p>
+  </article>
+</Base>
+
+<style is:global>
+  .jtext { max-width: 900px; margin: 0 auto; padding-bottom: 40px; }
+  .jtext .jback { margin: 18px 0 30px; font-weight: 700; }
+  .jtext .jback a { text-decoration: none; }
+  .jtext .jend { margin-top: 60px; padding-top: 18px; border-top: 2px solid var(--ink); }
+  .jtext .jkind { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 10px; }
+  .jtext .jkind:empty, .jtext .jmeta:empty, .jtext .jcover:empty { display: none; }
+  .jtext h1 { font-size: clamp(2.2rem, 5.5vw, 4.4rem); text-transform: uppercase; letter-spacing: -.03em; line-height: .95; margin: 0 0 18px; }
+  .jtext .jmeta { font-size: 1.1rem; margin: 0 0 30px; color: var(--ink-soft); }
+  .jtext .jcover { margin: 0 0 34px; border: 2px solid var(--ink); }
+  .jtext .jcover img { width: 100%; max-height: 75vh; object-fit: cover; display: block; }
+  .jbody { max-width: 68ch; margin: 0 auto; font-size: 1.15rem; line-height: 1.6; }
+  .jbody h1, .jbody h2 { font-size: 1.9rem; margin: 1.4em 0 .5em; line-height: 1.1; }
+  .jbody h3 { font-size: 1.4rem; margin: 1.3em 0 .4em; }
+  .jbody img { width: 100%; height: auto; margin: 1.2em 0; border: 2px solid var(--ink); }
+  .jbody blockquote { border-left: 4px solid var(--wbf); margin: 1.4em 0; padding: .2em 0 .2em 1em; font-size: 1.3rem; }
+  .jbody ul, .jbody ol { padding-left: 1.3em; }
+  .jbody table { border-collapse: collapse; width: 100%; }
+  .jbody td, .jbody th { border: 1px solid var(--line); padding: 6px 10px; }
+</style>
