@@ -68,7 +68,8 @@
   "pagesIntro": {
     "archive": "Listen back to shows made in Neukölln and beyond. Press play and keep browsing, the sound follows you.",
     "schedule": "This week on RadioWBF. All times are Berlin time.",
-    "chat": "Join the conversation while you listen. Press Live at the top, the radio keeps going while you chat."
+    "chat": "Join the conversation while you listen. Press Live at the top, the radio keeps going while you chat.",
+    "journal": "Writing that grows around the radio: thoughts from the studio, conversations that continued after the microphones were switched off, notes on the music, the neighbourhood and the people who make RadioWBF."
   },
   "footer": {
     "text1": "Community radio is the voice of a neighbourhood, a space where everyday voices matter. Not glossy productions, not commercial agendas, but connection: local songs, conversations on migrant rights, stories about life, shaped on the airwaves together.",
@@ -96,6 +97,12 @@
     "navArchive": "Archive",
     "navSchedule": "Schedule",
     "navChat": "Chat",
+    "navJournal": "Journal",
+    "journalTitle": "Journal",
+    "journalEmpty": "The first texts are on their way.",
+    "journalBack": "All texts",
+    "journalBy": "By",
+    "journalRead": "Read",
     "navAbout": "About",
     "navSupport": "Support",
     "navListen": "Listen",
@@ -143,5 +150,6 @@
     "findUs": "Find us on Instagram and SoundCloud.",
     "allDay": "All day"
   },
-  "instagramFeed": ""
+  "instagramFeed": "",
+  "journalFolder": "1gmSaFnGypxEe6D0g7qfEvllcStbWNjcN"
 }
